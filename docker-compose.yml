@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: invoicing_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 2. SERVICIO DE BROKER DE MENSAJES (RABBITMQ)
+  rabbitmq:
+    image: rabbitmq:3-management-alpine # Imagen con la interfaz de gestión
+    container_name: rabbitmq_invoicing
+    restart: always
+    ports:
+      - "5672:5672" # Puerto estándar de AMQP (para la aplicación)
+      - "15672:15672" # Puerto de la interfaz web de administración
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+# Configuración de SpringDoc OpenAPI
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html # URL para acceder a la interfaz (http://localhost:8080/swagger-ui.html)
+  api-docs:
+    path: /v3/api-docs # URL para el archivo JSON de la especificación
+  info:
+    title: Sistema de Facturación y Cuentas (Invoicing API)
+    version: v1.0.0
+    description: API REST para la gestión de Clientes, Proveedores, Productos, y Facturación, con colas asíncronas.
+    contact:
+      name: Equipo de Desarrollo
+      email: jarias@billing.com
+
+  app:
+    build: .
+    container_name: invoicing-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - rabbitmq
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/invoicing_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+
+volumes:
+  postgres_data:
